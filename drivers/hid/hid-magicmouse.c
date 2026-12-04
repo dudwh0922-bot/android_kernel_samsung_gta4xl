@@ -193,7 +193,8 @@ static void magicmouse_emit_touch(struct magicmouse_sc *msc, int raw_id, u8 *tda
 		touch_minor = tdata[5];
 		pressure = tdata[7];
 		state = tdata[3] & 0xC0;
-		down = state != 0x80;
+		/* 0x80 = finger firmly touching the surface */
+		down = state == 0x80;
 	} else { /* USB_DEVICE_ID_APPLE_MAGICTRACKPAD */
 		id = (tdata[7] << 2 | tdata[6] >> 6) & 0xf;
 		x = (tdata[1] << 27 | tdata[0] << 19) >> 19;
@@ -248,7 +249,7 @@ static void magicmouse_emit_touch(struct magicmouse_sc *msc, int raw_id, u8 *tda
 	input_mt_slot(input, id);
 	input_mt_report_slot_state(input, MT_TOOL_FINGER, down);
 
-		if (down) {
+	if (down) {
 		if (input->id.product == USB_DEVICE_ID_APPLE_MAGICTRACKPAD2) {
 			input_report_abs(input, ABS_MT_TOUCH_MAJOR, 10);
 			input_report_abs(input, ABS_MT_TOUCH_MINOR, 10);
@@ -272,6 +273,7 @@ static void magicmouse_emit_touch(struct magicmouse_sc *msc, int raw_id, u8 *tda
 		}
 	}
 }
+
 static int magicmouse_raw_event(struct hid_device *hdev,
 		struct hid_report *report, u8 *data, int size)
 {
@@ -386,7 +388,7 @@ static int magicmouse_setup_input(struct input_dev *input, struct hid_device *hd
 		__set_bit(INPUT_PROP_POINTER, input->propbit);
 		__set_bit(INPUT_PROP_BUTTONPAD, input->propbit);
 
-        mt_flags = INPUT_MT_POINTER | INPUT_MT_DROP_UNUSED;
+		mt_flags = INPUT_MT_POINTER | INPUT_MT_DROP_UNUSED;
 	} else {
 		__clear_bit(BTN_RIGHT, input->keybit);
 		__clear_bit(BTN_MIDDLE, input->keybit);
