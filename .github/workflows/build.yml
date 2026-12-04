@@ -1,0 +1,47 @@
+name: Build gta4xlwifi Kernel with MagicMouse
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip jq
+
+      - name: Download Clang Toolchain
+        run: |
+          mkdir -p ~/clang
+          wget -q https://googlesource.com -O clang.tar.gz
+          tar -xzf clang.tar.gz -C ~/clang
+
+      - name: Compile Kernel
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu-
+
+      - name: Fetch official boot.img and Repack
+        run: |
+          ROM_URL=$(curl -s https://lineageos.org | jq -r '.[0].files[] | select(.filename | endswith(".zip")) | .url')
+          wget -q "$ROM_URL" -O rom.zip
+          unzip -q rom.zip boot.img
+          wget -q https://github.com -O magisk.apk
+          unzip -q magisk.apk lib/x86_64/libmagiskboot.so
+          chmod +x lib/x86_64/libmagiskboot.so
+          ./lib/x86_64/libmagiskboot.so unpack boot.img
+          cp out/arch/arm64/boot/Image kernel
+          ./lib/x86_64/libmagiskboot.so repack boot.img
+          mv new-boot.img patched-boot.img
+
+      - name: Upload patched boot.img
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta4xlwifi-magicmouse-boot
+          path: patched-boot.img
