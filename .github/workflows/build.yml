@@ -10,24 +10,17 @@ jobs:
       - name: Checkout kernel source
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install dependencies and Clang
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip jq gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
-
-      - name: Download Compatible Clang Toolchain
-        run: |
-          mkdir -p ~/clang
-          wget -q https://github.com -O clang.tar.gz
-          tar -xzf clang.tar.gz -C ~/clang
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip jq clang lld llvm gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
       - name: Compile Kernel
         run: |
-          export PATH="$HOME/clang/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
-          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
       - name: Fetch official boot.img and Repack
         run: |
