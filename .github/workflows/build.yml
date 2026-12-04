@@ -13,7 +13,7 @@ jobs:
       - name: Install dependencies and Clang
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip jq clang lld llvm gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip clang lld llvm gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
       - name: Compile Kernel
         run: |
@@ -22,10 +22,9 @@ jobs:
           make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Fetch official boot.img and Repack
+      - name: Repack boot.img and Upload
         run: |
-          ROM_URL=$(curl -s https://lineageos.org | jq -r '.[0].files[] | select(.filename | endswith(".zip")) | .url')
-          wget -q "$ROM_URL" -O rom.zip
+          wget -q https://lineageos.org -O rom.zip
           unzip -q rom.zip boot.img
           wget -q https://github.com -O magisk.apk
           unzip -q magisk.apk lib/x86_64/libmagiskboot.so
@@ -35,8 +34,10 @@ jobs:
           ./lib/x86_64/libmagiskboot.so repack boot.img
           mv new-boot.img patched-boot.img
 
-      - name: Upload patched boot.img
+      - name: Upload patched boot.img and raw Image
         uses: actions/upload-artifact@v4
         with:
           name: gta4xlwifi-magicmouse-boot
-          path: patched-boot.img
+          path: |
+            patched-boot.img
+            out/arch/arm64/boot/Image
