@@ -22,22 +22,8 @@ jobs:
           make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
-      - name: Repack boot.img and Upload
-        run: |
-          wget -q https://lineageos.org -O rom.zip
-          unzip -q rom.zip boot.img
-          wget -q https://github.com -O magisk.apk
-          unzip -q magisk.apk lib/x86_64/libmagiskboot.so
-          chmod +x lib/x86_64/libmagiskboot.so
-          ./lib/x86_64/libmagiskboot.so unpack boot.img
-          cp out/arch/arm64/boot/Image kernel
-          ./lib/x86_64/libmagiskboot.so repack boot.img
-          mv new-boot.img patched-boot.img
-
-      - name: Upload patched boot.img and raw Image
+      - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
         with:
-          name: gta4xlwifi-magicmouse-boot
-          path: |
-            patched-boot.img
-            out/arch/arm64/boot/Image
+          name: gta4xlwifi-magicmouse-kernel
+          path: out/arch/arm64/boot/Image
