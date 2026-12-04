@@ -13,19 +13,21 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip jq
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev python3 wget unzip jq gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
-      - name: Download Clang Toolchain
+      - name: Download Compatible Clang Toolchain
         run: |
           mkdir -p ~/clang
-          wget -q https://googlesource.com -O clang.tar.gz
+          wget -q https://github.com -O clang.tar.gz
           tar -xzf clang.tar.gz -C ~/clang
 
       - name: Compile Kernel
         run: |
           export PATH="$HOME/clang/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
           make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
-          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu-
+          make -j$(nproc) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
       - name: Fetch official boot.img and Repack
         run: |
